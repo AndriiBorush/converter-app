@@ -63,8 +63,10 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 
 /* ---------- Вид 6 ---------- */
 :root{--bg:#08090d;--gold:#e0bb8c;--muted:#9298a6;--text:#f3f4f7;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
-html{background:var(--bg)}
-body{padding:calc(var(--st) + 22px) 16px calc(max(var(--sb),14px) + 2px);background:radial-gradient(ellipse 110% 36% at 50% -5%,rgba(224,187,140,.14),transparent 70%),var(--bg)}
+/* Страница на точку выше экрана: иначе iPhone с экрана «Домой» считает экран короче и поднимает клавиши.
+   Сам экран закреплён (body — fixed), поэтому при вводе ничего не едет */
+html{background:var(--bg);height:calc(100vh + 1px);height:calc(100lvh + 1px);overflow:visible}
+body{bottom:auto;height:var(--H,100%);padding:calc(var(--st) + 22px) 16px max(calc(var(--sb) - 8px),14px);background:radial-gradient(ellipse 110% 36% at 50% -5%,rgba(224,187,140,.14),transparent 70%),var(--bg)}
 /* Верх: курс слева, справа две круглые кнопки */
 header{gap:10px;margin-bottom:14px;flex:none}
 #upd{flex:1;min-width:0;font-size:13px;line-height:1.3;color:var(--muted)}
@@ -101,7 +103,7 @@ header{gap:10px;margin-bottom:14px;flex:none}
 #pad #bs{color:var(--gold)}
 #pad #bs svg{width:27px;height:27px}
 /* Окно «Добавить валюту» */
-#sheet{display:flex;background:rgba(0,0,0,.6);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#sheet{display:flex;bottom:auto;height:var(--H,100%);background:rgba(0,0,0,.6);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 #sheet.on{opacity:1;visibility:visible}
 #sheet .box{height:auto;position:absolute;left:0;right:0;bottom:0;top:calc(var(--st) + 14px);padding:0 16px;border-radius:30px 30px 0 0;background:#10131a;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 #sheet.on .box{transform:none}
@@ -149,10 +151,17 @@ header{gap:10px;margin-bottom:14px;flex:none}
 const NAMES={USD:'Доллар США',EUR:'Евро',RUB:'Рубль',UAH:'Гривна',VND:'Вьетнамский донг',GEL:'Грузинский лари',AED:'Дирхам ОАЭ',THB:'Тайский бат',TRY:'Турецкая лира',GBP:'Фунт стерлингов',CNY:'Юань',JPY:'Иена',KZT:'Тенге',PLN:'Злотый',CZK:'Чешская крона',CHF:'Швейцарский франк',IDR:'Индонезийская рупия',KRW:'Вона',INR:'Индийская рупия',MYR:'Малайзийский ринггит',SGD:'Сингапурский доллар',PHP:'Филиппинское песо',KHR:'Камбоджийский риель',LAK:'Лаосский кип',AMD:'Армянский драм',AZN:'Азербайджанский манат',BYN:'Белорусский рубль',KGS:'Киргизский сом',UZS:'Узбекский сум',MDL:'Молдавский лей',RON:'Румынский лей',HUF:'Форинт',BGN:'Болгарский лев',RSD:'Сербский динар',ILS:'Шекель',EGP:'Египетский фунт',CAD:'Канадский доллар',AUD:'Австралийский доллар',HKD:'Гонконгский доллар',SAR:'Саудовский риял',QAR:'Катарский риал',MXN:'Мексиканское песо',BRL:'Бразильский реал',ARS:'Аргентинское песо',SEK:'Шведская крона',NOK:'Норвежская крона',DKK:'Датская крона',LKR:'Шри-ланкийская рупия',NPR:'Непальская рупия',MNT:'Тугрик',TJS:'Сомони',TWD:'Тайваньский доллар',NZD:'Новозеландский доллар',ZAR:'Рэнд',MAD:'Марокканский дирхам',OMR:'Оманский риал',KWD:'Кувейтский динар',BHD:'Бахрейнский динар',JOD:'Иорданский динар'};
 // Примерные курсы к доллару — нужны только если приложение впервые открыто без интернета.
 const SEED={USD:1,EUR:.881,RUB:81,UAH:45.6,VND:25840,GEL:2.59,AED:3.6725,THB:32.5,TRY:42,GBP:.75,CNY:7.1,KZT:530,PLN:3.75};
-const VERSION=6;
+const VERSION=7;
 const PREVIEW=false;
 const KEY=PREVIEW?'converterpreview-data':'converter-v1';
 const $=s=>document.querySelector(s);
+
+// Клавиши всегда у самого низа: с экрана «Домой» iPhone иногда сообщает высоту без верхней полосы — берём настоящую высоту экрана
+function fit(){
+  const full=Math.max(screen.width,screen.height),short=full-innerHeight,up=innerHeight>innerWidth;
+  document.documentElement.style.setProperty('--H',navigator.standalone&&up&&short>0&&short<=100?full+'px':'100%');
+}
+fit();['resize','pageshow','orientationchange','focus'].forEach(n=>addEventListener(n,fit));document.addEventListener('visibilitychange',fit);
 
 let st=load();
 function load(){
